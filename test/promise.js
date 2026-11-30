@@ -87,6 +87,26 @@ test('drained', async function (t) {
   t.equal(count, toExec.length * 2)
 })
 
+test('concurrent drained promises do not nest drain handlers', async function (t) {
+  const queue = buildQueue(worker, 1)
+
+  async function worker (arg) {
+    await sleep(arg)
+  }
+
+  queue.push(10)
+
+  const first = queue.drained()
+  await immediate()
+  const drain = queue.drain
+  const second = queue.drained()
+  await immediate()
+
+  t.equal(queue.drain, drain, 'drain handler is installed once')
+
+  await Promise.all([first, second])
+})
+
 test('drained with exception should not throw', async function (t) {
   const queue = buildQueue(worker, 2)
 

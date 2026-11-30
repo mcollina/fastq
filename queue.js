@@ -284,6 +284,7 @@ function queueAsPromised (context, worker, _concurrency) {
 
   var pushCb = queue.push
   var unshiftCb = queue.unshift
+  var drainResolvers = []
 
   queue.push = push
   queue.unshift = unshift
@@ -335,11 +336,21 @@ function queueAsPromised (context, worker, _concurrency) {
         if (queue.idle()) {
           resolve()
         } else {
+          drainResolvers.push(resolve)
+          if (drainResolvers.length > 1) {
+            return
+          }
+
           var previousDrain = queue.drain
           queue.drain = function () {
             if (typeof previousDrain === 'function') previousDrain()
-            resolve()
+
+            var resolvers = drainResolvers
+            drainResolvers = []
             queue.drain = previousDrain
+            for (var i = 0; i < resolvers.length; i++) {
+              resolvers[i]()
+            }
           }
         }
       })
