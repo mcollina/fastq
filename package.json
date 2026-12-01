@@ -46,7 +46,7 @@
     "nyc": "^17.0.0",
     "pre-commit": "^1.2.2",
     "tape": "^5.0.0",
-    "typescript": "^5.0.4"
+    "typescript": "^7.0.2"
   },
   "dependencies": {
     "reusify": "^1.0.4"
