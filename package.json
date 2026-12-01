@@ -43,7 +43,7 @@
     "eslint": "^9.36.0",
     "neo-async": "^2.6.1",
     "neostandard": "^0.12.2",
-    "nyc": "^17.0.0",
+    "nyc": "^18.0.0",
     "pre-commit": "^1.2.2",
     "tape": "^5.0.0",
     "typescript": "^5.0.4"
