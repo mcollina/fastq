@@ -287,6 +287,9 @@ function queueAsPromised (context, worker, _concurrency) {
 
   var pushCb = queue.push
   var unshiftCb = queue.unshift
+  var drainPromise = null
+  var drainResolve = null
+  var previousDrain = null
 
   queue.push = push
   queue.unshift = unshift
@@ -333,22 +336,37 @@ function queueAsPromised (context, worker, _concurrency) {
   }
 
   function drained () {
+    if (queue.drain === onDrain) {
+      return drainPromise
+    }
+
     var p = new Promise(function (resolve) {
       defer(function () {
         if (queue.idle()) {
           resolve()
+        } else if (queue.drain === onDrain) {
+          resolve(drainPromise)
         } else {
-          var previousDrain = queue.drain
-          queue.drain = function () {
-            if (typeof previousDrain === 'function') previousDrain()
-            resolve()
-            queue.drain = previousDrain
-          }
+          drainPromise = p
+          drainResolve = resolve
+          previousDrain = queue.drain
+          queue.drain = onDrain
         }
       })
     })
 
     return p
+  }
+
+  function onDrain () {
+    if (typeof previousDrain === 'function') previousDrain()
+
+    var resolve = drainResolve
+    queue.drain = previousDrain
+    drainPromise = null
+    drainResolve = null
+    previousDrain = null
+    resolve()
   }
 }
 

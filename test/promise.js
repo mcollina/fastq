@@ -87,6 +87,99 @@ test('drained', async function (t) {
   t.equal(count, toExec.length * 2)
 })
 
+test('concurrent drained promises do not nest drain handlers', async function (t) {
+  const queue = buildQueue(worker, 1)
+
+  async function worker (arg) {
+    await sleep(arg)
+  }
+
+  queue.push(10)
+
+  const first = queue.drained()
+  await immediate()
+  const drain = queue.drain
+  const second = queue.drained()
+  await immediate()
+
+  t.equal(queue.drain, drain, 'drain handler is installed once')
+
+  await Promise.all([first, second])
+})
+
+test('many concurrent drained promises resolve without overflowing', async function (t) {
+  const queue = buildQueue(worker, 1)
+  const initialDrain = queue.drain
+  const total = 100000
+
+  async function worker () {
+    await sleep(10)
+  }
+
+  queue.push(1)
+
+  const promises = []
+  for (let i = 0; i < total; i++) {
+    promises.push(queue.drained())
+  }
+
+  await Promise.all(promises)
+  t.equal(queue.drain, initialDrain, 'drain handler is restored')
+})
+
+test('drained works after kill', async function (t) {
+  const queue = buildQueue(worker, 1)
+
+  async function worker () {
+    await sleep(10)
+  }
+
+  queue.push(1)
+  queue.push(1)
+  queue.drained()
+  await immediate()
+  queue.kill()
+  queue.push(1)
+
+  await queue.drained()
+  t.pass('drained resolves after kill')
+})
+
+test('drained works after abort', async function (t) {
+  const queue = buildQueue(worker, 1)
+
+  async function worker () {
+    await sleep(10)
+  }
+
+  queue.push(1)
+  queue.push(1)
+  queue.drained()
+  await immediate()
+  queue.abort()
+  queue.push(1)
+
+  await queue.drained()
+  t.pass('drained resolves after abort')
+})
+
+test('drained works after drain reassignment', async function (t) {
+  const queue = buildQueue(worker, 1)
+
+  async function worker () {
+    await sleep(10)
+  }
+
+  queue.push(1)
+  queue.drained()
+  await immediate()
+  queue.drain = function () {}
+  queue.push(1)
+
+  await queue.drained()
+  t.pass('drained resolves after drain reassignment')
+})
+
 test('drained with exception should not throw', async function (t) {
   const queue = buildQueue(worker, 2)
 
