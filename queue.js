@@ -23,6 +23,7 @@ function fastqueue (context, worker, _concurrency) {
   var cache = reusify(Task)
   var queueHead = null
   var queueTail = null
+  var _length = 0
   var _running = 0
   var errorHandler = null
 
@@ -73,15 +74,7 @@ function fastqueue (context, worker, _concurrency) {
   }
 
   function length () {
-    var current = queueHead
-    var counter = 0
-
-    while (current) {
-      current = current.next
-      counter++
-    }
-
-    return counter
+    return _length
   }
 
   function getQueue () {
@@ -111,7 +104,7 @@ function fastqueue (context, worker, _concurrency) {
   }
 
   function idle () {
-    return _running === 0 && self.length() === 0
+    return _running === 0 && queueHead === null
   }
 
   function push (value, done) {
@@ -124,6 +117,7 @@ function fastqueue (context, worker, _concurrency) {
     current.errorHandler = errorHandler
 
     if (_running >= _concurrency || self.paused) {
+      _length++
       if (queueTail) {
         queueTail.next = current
         queueTail = current
@@ -148,6 +142,7 @@ function fastqueue (context, worker, _concurrency) {
     current.errorHandler = errorHandler
 
     if (_running >= _concurrency || self.paused) {
+      _length++
       if (queueHead) {
         current.next = queueHead
         queueHead = current
@@ -173,6 +168,7 @@ function fastqueue (context, worker, _concurrency) {
           queueTail = null
         }
         queueHead = next.next
+        _length--
         next.next = null
         worker.call(context, next.value, next.worked)
         if (queueTail === null) {
@@ -189,12 +185,14 @@ function fastqueue (context, worker, _concurrency) {
   function kill () {
     queueHead = null
     queueTail = null
+    _length = 0
     self.drain = noop
   }
 
   function killAndDrain () {
     queueHead = null
     queueTail = null
+    _length = 0
     self.drain()
     self.drain = noop
   }
@@ -203,6 +201,7 @@ function fastqueue (context, worker, _concurrency) {
     var current = queueHead
     queueHead = null
     queueTail = null
+    _length = 0
 
     while (current) {
       var next = current.next
