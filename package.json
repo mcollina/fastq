@@ -42,7 +42,7 @@
     "async": "^3.1.0",
     "eslint": "^9.36.0",
     "neo-async": "^2.6.1",
-    "neostandard": "^0.12.2",
+    "neostandard": "^0.14.2",
     "nyc": "^17.0.0",
     "pre-commit": "^1.2.2",
     "tape": "^5.0.0",
