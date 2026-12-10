@@ -19,7 +19,7 @@ If you need zero-overhead series function call, check out
 function call, check out [fastparallel](http://npm.im/fastparallel).
 
   * <a href="#install">Installation</a>
-  * <a href="#usage">Usage</a>
+  * <a href="#usage-callback-api">Usage</a>
   * <a href="#api">API</a>
   * <a href="#license">Licence &amp; copyright</a>
 
