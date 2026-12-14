@@ -44,7 +44,7 @@
     "neo-async": "^2.6.1",
     "neostandard": "^0.12.2",
     "nyc": "^17.0.0",
-    "pre-commit": "^1.2.2",
+    "pre-commit": "^2.0.0",
     "tape": "^5.0.0",
     "typescript": "^5.0.4"
   },
