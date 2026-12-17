@@ -257,11 +257,14 @@ function Task () {
     var val = self.value
     self.value = null
     self.callback = noop
-    if (self.errorHandler) {
-      errorHandler(err, val)
+    try {
+      if (errorHandler) {
+        errorHandler(err, val)
+      }
+      callback.call(self.context, err, result, failed)
+    } finally {
+      self.release(self)
     }
-    callback.call(self.context, err, result, failed)
-    self.release(self)
   }
 }
 

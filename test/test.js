@@ -43,6 +43,43 @@ test('worker execution', function (t) {
   }
 })
 
+;['completion callback', 'error handler'].forEach(function (handler) {
+  test('releases the worker slot when the ' + handler + ' throws', function (t) {
+    var finish
+    var results = []
+    var queue = buildQueue(function (value, done) {
+      if (value === 'first') {
+        finish = done
+      } else {
+        done(null, value)
+      }
+    }, 1)
+
+    if (handler === 'error handler') {
+      queue.error(function (err) {
+        if (err) throw err
+      })
+    }
+
+    queue.push('first', function (err) {
+      if (handler === 'completion callback') throw err
+    })
+    queue.push('second', function (err, result) {
+      t.error(err)
+      results.push(result)
+    })
+
+    t.throws(function () {
+      finish(new Error('completion failed'))
+    }, /completion failed/)
+    t.deepEqual(results, ['second'])
+    t.equal(queue.running(), 0)
+    t.equal(queue.length(), 0)
+    t.ok(queue.idle())
+    t.end()
+  })
+})
+
 test('limit', function (t) {
   t.plan(4)
 
