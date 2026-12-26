@@ -202,6 +202,7 @@ function fastqueue (context, worker, _concurrency) {
     queueHead = null
     queueTail = null
     _length = 0
+    self.drain = noop
 
     while (current) {
       var next = current.next
@@ -216,13 +217,15 @@ function fastqueue (context, worker, _concurrency) {
       current.errorHandler = null
       current.next = null
 
+      var err = new Error('abort')
+
       // Call error handler if present
       if (errorHandler) {
-        errorHandler(new Error('abort'), val)
+        errorHandler(err, val)
       }
 
       // Call callback with error
-      callback.call(context, new Error('abort'))
+      callback.call(context, err)
 
       // This task was queued, so return it to the pool without updating
       // the running worker count.
@@ -230,8 +233,6 @@ function fastqueue (context, worker, _concurrency) {
 
       current = next
     }
-
-    self.drain = noop
   }
 
   function error (handler) {
