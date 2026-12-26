@@ -876,3 +876,88 @@ test('abort with error handler', function (t) {
     })
   }
 })
+
+test('abort resets drain before invoking callbacks', function (t) {
+  t.plan(5)
+
+  var finish = []
+  var nextDrainCalled = 0
+  var nextDrain = function () {
+    nextDrainCalled++
+  }
+  var queue = buildQueue(worker, 1)
+
+  queue.drain = function () {
+    t.fail('previous drain should not be called')
+  }
+
+  queue.push('active')
+  queue.push('queued', function (err) {
+    t.equal(err.message, 'abort', 'callback receives abort error')
+    queue.drain = nextDrain
+    queue.push('replacement')
+  })
+
+  queue.abort()
+
+  t.equal(queue.drain, nextDrain, 'drain handler set by abort callback is retained')
+  finish.shift()()
+  t.equal(nextDrainCalled, 0, 'new drain waits for replacement task')
+  finish.shift()()
+  t.equal(nextDrainCalled, 1, 'new drain is called once replacement completes')
+  t.ok(queue.idle(), 'queue is idle')
+
+  function worker (task, cb) {
+    finish.push(function () {
+      cb(null, task)
+    })
+  }
+})
+
+test('abort does not fire previous drain when callback runs synchronous work', function (t) {
+  t.plan(3)
+
+  var previousDrainCalled = 0
+  var processed = []
+  var queue = buildQueue(function (task, cb) {
+    processed.push(task)
+    cb(null, task)
+  }, 1)
+
+  queue.drain = function () {
+    previousDrainCalled++
+  }
+
+  queue.pause()
+  queue.push('queued', function (err) {
+    t.equal(err.message, 'abort', 'callback receives abort error')
+    queue.resume()
+    queue.push('sync-replacement')
+  })
+
+  queue.abort()
+
+  t.equal(previousDrainCalled, 0, 'previous drain is not invoked during abort')
+  t.deepEqual(processed, ['sync-replacement'], 'replacement task runs')
+})
+
+test('abort passes the same error instance to error handler and callback', function (t) {
+  t.plan(2)
+
+  var queue = buildQueue(function (arg, cb) {
+    cb(null, arg)
+  }, 1)
+  var handlerErr = null
+
+  queue.error(function (err) {
+    handlerErr = err
+  })
+
+  queue.pause()
+  queue.push(1, function (err) {
+    t.equal(err.message, 'abort', 'callback receives abort error')
+    t.equal(err, handlerErr, 'callback and error handler receive the same error instance')
+  })
+
+  queue.abort()
+})
