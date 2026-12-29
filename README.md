@@ -274,7 +274,8 @@ each time a task is completed, `err` will be not null if the task has thrown an 
 ### queue.concurrency
 
 Property that returns the number of concurrent tasks that could be executed in
-parallel. It can be altered at runtime.
+parallel. Both the initial value and runtime updates must be positive integers
+or `Infinity`.
 
 -------------------------------------------------------
 <a name="paused"></a>
