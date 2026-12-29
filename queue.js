@@ -273,13 +273,21 @@ function queueAsPromised (context, worker, _concurrency) {
   }
 
   function asyncWrapper (arg, cb) {
-    worker.call(this, arg)
-      .then(function (res) {
-        cb(null, res)
-      }, function (err) {
-        // Promise rejection reasons can be falsy.
+    var work
+    try {
+      work = worker.call(this, arg)
+    } catch (err) {
+      defer(function () {
         cb(err, undefined, true)
       })
+      return
+    }
+    work.then(function (res) {
+      cb(null, res)
+    }, function (err) {
+      // Promise rejection reasons can be falsy.
+      cb(err, undefined, true)
+    })
   }
 
   var queue = fastqueue(context, asyncWrapper, _concurrency)

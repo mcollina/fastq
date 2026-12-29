@@ -242,6 +242,38 @@ for (const method of ['push', 'unshift']) {
   })
 }
 
+test('releases the worker slot after a synchronous throw from a promise worker', async function (t) {
+  const expected = new Error('could not start task')
+  const queue = buildQueue(function (task) {
+    if (task === 1) throw expected
+    return Promise.resolve(task)
+  }, 1)
+
+  await queue.push(1).then(function () {
+    t.fail('a thrown error must reject the task promise')
+  }, function (error) {
+    t.equal(error, expected, 'the original error is returned')
+  })
+  t.equal(queue.running(), 0, 'the worker slot is released')
+  t.ok(queue.idle(), 'the queue returns to idle')
+})
+
+test('continues after a queued promise worker throws synchronously', async function (t) {
+  const expected = new Error('could not start task')
+  const queue = buildQueue(function (task) {
+    if (task === 2) throw expected
+    return Promise.resolve(task)
+  }, 1)
+
+  const results = await Promise.allSettled([queue.push(1), queue.push(2), queue.push(3)])
+  t.deepEqual(results, [
+    { status: 'fulfilled', value: 1 },
+    { status: 'rejected', reason: expected },
+    { status: 'fulfilled', value: 3 }
+  ])
+  t.ok(queue.idle(), 'the queue drains after the error')
+})
+
 test('no unhandledRejection (push)', async function (t) {
   function handleRejection () {
     t.fail('unhandledRejection')
