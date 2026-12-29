@@ -9,6 +9,13 @@ var defer = typeof process === 'object' && typeof process.nextTick === 'function
   ? process.nextTick
   : queueMicrotask
 
+function validateConcurrency (value) {
+  value = Number(value)
+  if (value < 1 || Math.floor(value) !== value) {
+    throw new Error('fastqueue concurrency must be a positive integer or Infinity')
+  }
+}
+
 function fastqueue (context, worker, _concurrency) {
   if (typeof context === 'function') {
     _concurrency = worker
@@ -16,9 +23,7 @@ function fastqueue (context, worker, _concurrency) {
     context = null
   }
 
-  if (!(_concurrency >= 1)) {
-    throw new Error('fastqueue concurrency must be equal to or greater than 1')
-  }
+  validateConcurrency(_concurrency)
 
   var cache = reusify(Task)
   var queueHead = null
@@ -38,9 +43,7 @@ function fastqueue (context, worker, _concurrency) {
       return _concurrency
     },
     set concurrency (value) {
-      if (!(value >= 1)) {
-        throw new Error('fastqueue concurrency must be equal to or greater than 1')
-      }
+      validateConcurrency(value)
       _concurrency = value
 
       if (self.paused) return

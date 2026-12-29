@@ -27,6 +27,28 @@ test('concurrency', function (t) {
   }
 })
 
+test('reject fractional concurrency without changing queued work', function (t) {
+  t.plan(7)
+  t.throws(buildQueue.bind(null, worker, 1.2))
+  t.doesNotThrow(buildQueue.bind(null, worker, Infinity))
+
+  var queue = buildQueue(worker, 1)
+  queue.pause()
+  queue.push(1)
+  t.throws(function () {
+    queue.concurrency = 1.2
+  })
+  t.equal(queue.concurrency, 1)
+  t.equal(queue.length(), 1)
+  queue.resume()
+  t.ok(queue.idle())
+
+  function worker (arg, cb) {
+    t.equal(arg, 1)
+    cb(null)
+  }
+})
+
 test('worker execution', function (t) {
   t.plan(3)
 
