@@ -182,6 +182,7 @@ async function asyncWorker (arg: Task): Promise<void> {
 * <a href="#getQueue"><code>queue#<b>getQueue()</b></code></a>
 * <a href="#kill"><code>queue#<b>kill()</b></code></a>
 * <a href="#killAndDrain"><code>queue#<b>killAndDrain()</b></code></a>
+* <a href="#abort"><code>queue#<b>abort()</b></code></a>
 * <a href="#error"><code>queue#<b>error()</b></code></a>
 * <a href="#concurrency"><code>queue#<b>concurrency</b></code></a>
 * <a href="#drain"><code>queue#<b>drain</b></code></a>
@@ -261,6 +262,16 @@ function.
 ### queue.killAndDrain()
 
 Same than `kill` but the `drain` function will be called before reset to empty.
+
+-------------------------------------------------------
+<a name="abort"></a>
+### queue.abort()
+
+Removes the tasks waiting to be processed. Their callbacks receive an
+`Error('abort')`, and their promises reject when using the promise API.
+The global error handler, if set, is also called for each aborted task.
+Tasks already running are not cancelled. Unlike `kill()` and
+`killAndDrain()`, this method settles the queued tasks.
 
 -------------------------------------------------------
 <a name="error"></a>
