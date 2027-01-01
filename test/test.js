@@ -876,3 +876,17 @@ test('abort with error handler', function (t) {
     })
   }
 })
+
+test('error handler registered after push', function (t) {
+  t.plan(3)
+  var queue = buildQueue(function (arg, cb) {
+    setImmediate(function () { cb(new Error('boom')) })
+  }, 1)
+  queue.push(42, function (err) {
+    t.equal(err.message, 'boom', 'callback receives the error')
+  })
+  queue.error(function (err, task) {
+    t.equal(err.message, 'boom', 'error handler receives the error')
+    t.equal(task, 42, 'error handler receives the task')
+  })
+})
