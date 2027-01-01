@@ -114,7 +114,7 @@ function fastqueue (context, worker, _concurrency) {
     current.release = release
     current.value = value
     current.callback = done || noop
-    current.errorHandler = errorHandler
+    current.errorHandler = notifyError
 
     if (_running >= _concurrency || self.paused) {
       _length++
@@ -139,7 +139,7 @@ function fastqueue (context, worker, _concurrency) {
     current.release = release
     current.value = value
     current.callback = done || noop
-    current.errorHandler = errorHandler
+    current.errorHandler = notifyError
 
     if (_running >= _concurrency || self.paused) {
       _length++
@@ -236,6 +236,14 @@ function fastqueue (context, worker, _concurrency) {
 
   function error (handler) {
     errorHandler = handler
+  }
+
+  // Tasks capture this delegate rather than the handler itself, so a
+  // handler registered after `push()` still sees that task complete.
+  function notifyError (err, task) {
+    if (errorHandler) {
+      errorHandler(err, task)
+    }
   }
 }
 
